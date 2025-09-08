@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KISAN.AI — Smart Crop Advisor</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#1f8a2e; --brand-dark:#166b22; --accent:#ff7a3d; --muted:#6b7280;
+}
+body {
+  margin:0; font-family:'Poppins',sans-serif; min-height:100vh; display:flex; flex-direction:column; overflow-x:hidden;
+  background: linear-gradient(180deg,#a1c4fd,#c2e9fb);
+}
+header{padding:20px;text-align:center;color:white;position:relative; z-index:2;}
+header h1{margin:0; font-size:32px; color:#ffea00; letter-spacing:1px;}
+header p{margin:4px 0; font-size:14px;}
+
+main{flex:1;width:100%;max-width:1000px;margin:20px auto;padding:0 12px;position:relative; z-index:2;}
+.panel{background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);border-radius:14px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,0.1);}
+.form-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;}
+.col-6{grid-column:span 6}.col-3{grid-column:span 3}.col-12{grid-column:span 12;}
+@media(max-width:860px){.col-6,.col-3{grid-column:span 12}}
+
+label{display:block;font-weight:600;margin-bottom:4px;font-size:13px;color:#0f2a10}
+input, select{width:100%;padding:10px;border-radius:8px;border:1px solid #ccc;font-size:14px;outline:none;}
+input:focus, select:focus{border:1px solid var(--brand);box-shadow:0 4px 12px rgba(31,138,46,0.1);}
+button{border:none;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;}
+.btn-primary{background:var(--brand);color:white;margin-right:6px;}
+.btn-ghost{background:transparent;border:1px solid var(--brand);color:var(--brand);}
+.mic-btn{background:linear-gradient(90deg,var(--accent),#ff6a2a);color:white;display:inline-flex;gap:6px;align-items:center;}
+
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:16px;}
+.card{background:rgba(255,255,255,0.95);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.05);transition:transform .2s;}
+.card:hover{transform:translateY(-4px);}
+
+footer{padding:14px;text-align:center;background:linear-gradient(90deg,var(--brand-dark),var(--brand));color:white;z-index:2;}
+/* animated background */
+.bg-animation{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1;overflow:hidden;}
+.bg-animation span{position:absolute;display:block;width:20px;height:20px;background:rgba(255,255,255,0.3);animation:float 15s linear infinite;border-radius:50%;}
+@keyframes float{0%{transform:translateY(100vh) translateX(0);}100%{transform:translateY(-10vh) translateX(200vw);}}
+</style>
+</head>
+<body>
+<div class="bg-animation">
+  <span style="left:10%;animation-duration:12s;"></span>
+  <span style="left:30%;animation-duration:15s;"></span>
+  <span style="left:50%;animation-duration:18s;"></span>
+  <span style="left:70%;animation-duration:20s;"></span>
+  <span style="left:90%;animation-duration:25s;"></span>
+</div>
+
+<header>
+  <h1 id="siteTitle">KISAN.AI</h1>
+  <p id="siteSub">Smart Crop Advisor — Voice & Location Enabled</p>
+</header>
+
+<main>
+<section class="panel">
+<h2 id="formTitle">Field Details</h2>
+<div class="form-grid">
+  <div class="col-6"><label id="labelLocation">Location</label><input type="text" id="location" placeholder="City, District or Pincode"></div>
+  <div class="col-6"><label id="labelSoil">Soil Type</label><input type="text" id="soil" placeholder="Loam, Sandy, Clay"></div>
+  <div class="col-3"><label id="labelN">Nitrogen (N)</label><input type="number" id="n"></div>
+  <div class="col-3"><label id="labelP">Phosphorus (P)</label><input type="number" id="p"></div>
+  <div class="col-3"><label id="labelK">Potassium (K)</label><input type="number" id="k"></div>
+  <div class="col-3"><label id="labelPH">pH</label><input type="number" step="0.1" min="0" max="14" id="ph"></div>
+  <div class="col-6"><label id="labelTemp">Temperature (°C)</label><input type="number" id="temperature"></div>
+  <div class="col-6"><label id="labelHum">Humidity (%)</label><input type="number" id="humidity"></div>
+  <div class="col-6"><label id="labelLang">Voice Language</label>
+    <select id="language">
+      <option value="en-IN" selected>English</option>
+      <option value="hi-IN">Hindi</option>
+      <option value="mr-IN">Marathi</option>
+      <option value="gu-IN">Gujarati</option>
+      <option value="ta-IN">Tamil</option>
+      <option value="te-IN">Telugu</option>
+      <option value="bn-IN">Bengali</option>
+      <option value="kn-IN">Kannada</option>
+      <option value="ml-IN">Malayalam</option>
+      <option value="pa-IN">Punjabi</option>
+    </select>
+  </div>
+  <div class="col-12" style="margin-top:10px;">
+    <button class="mic-btn" id="micBtn">🎙 Start Voice Input</button>
+    <button class="btn btn-ghost" id="gpsBtn">📍 Use My Location</button>
+    <button class="btn btn-primary" id="recBtn">Recommend</button>
+    <span id="status" style="margin-left:10px;color:var(--muted)"></span>
+  </div>
+</div>
+</section>
+
+<section id="resultsPanel" style="display:none">
+<h2 id="resultsTitle">Recommendations</h2>
+<div class="results-grid" id="results"></div>
+</section>
+</main>
+
+<footer>KISAN.AI © <span id="year"></span> — Built for Smart Agriculture</footer>
+
+<script>
+// --- Translations (All 10 languages for UI, crops & reasons) ---
+const TRANSLATIONS = {
+  "en-IN": {Location:"Location",Soil:"Soil type",N:"Nitrogen (N)",P:"Phosphorus (P)",K:"Potassium (K)",PH:"pH",Temp:"Temperature (°C)",Hum:"Humidity (%)",Lang:"Voice Language",
+    "Start Voice Input":"🎙 Start Voice Input","Use My Location":"📍 Use My Location","Recommend":"Recommend","Recommendations":"Recommendations",
+    Wheat:"Wheat",Rice:"Rice",Chickpea:"Chickpea",Mustard:"Mustard",Sugarcane:"Sugarcane",Potato:"Potato",Pearl_millet:"Pearl millet",
+    "Acidic soil (low pH) favors Rice":"Acidic soil (low pH) favors Rice","Neutral pH suitable for Wheat":"Neutral pH suitable for Wheat",
+    "Very high Nitrogen favors Sugarcane":"Very high Nitrogen favors Sugarcane","High Phosphorus + low Nitrogen favors Chickpea":"High Phosphorus + low Nitrogen favors Chickpea",
+    "High Potassium favors Potato":"High Potassium favors Potato","Sandy soils suit drought-tolerant millets":"Sandy soils suit drought-tolerant millets"},
+  "hi-IN": {Location:"स्थान",Soil:"मिट्टी प्रकार",N:"नाइट्रोजन (N)",P:"फॉस्फोरस (P)",K:"पोटैशियम (K)",PH:"pH",Temp:"तापमान (°C)",Hum:"आर्द्रता (%)",Lang:"भाषा",
+    "Start Voice Input":"🎙 वॉइस इनपुट शुरू करें","Use My Location":"📍 मेरा स्थान","Recommend":"अनुशंसा करें","Recommendations":"अनुशंसाएँ",
+    Wheat:"गेहूं",Rice:"धान",Chickpea:"चना",Mustard:"सरसों",Sugarcane:"गन्ना",Potato:"आलू",Pearl_millet:"बाजरा",
+    "Acidic soil (low pH) favors Rice":"अम्लीय मिट्टी (कम pH) धान के लिए उपयुक्त है","Neutral pH suitable for Wheat":"सामान्य pH गेहूं के लिए उपयुक्त है",
+    "Very high Nitrogen favors Sugarcane":"बहुत अधिक नाइट्रोजन गन्ने के लिए उपयुक्त है","High Phosphorus + low Nitrogen favors Chickpea":"उच्च फॉस्फोरस + कम नाइट्रोजन चने के लिए उपयुक्त है",
+    "High Potassium favors Potato":"उच्च पोटैशियम आलू के लिए उपयुक्त है","Sandy soils suit drought-tolerant millets":"रेतीली मिट्टी सूखा सहिष्णु बाजरे के लिए उपयुक्त है"},
+  "mr-IN": {Location:"स्थान",Soil:"माती प्रकार",N:"नायट्रोजन (N)",P:"फॉस्फरस (P)",K:"पोटॅशियम (K)",PH:"pH",Temp:"तापमान (°C)",Hum:"आर्द्रता (%)",Lang:"भाषा",
+    "Start Voice Input":"🎙 आवाज इनपुट सुरू करा","Use My Location":"📍 माझे स्थान","Recommend":"शिफारस","Recommendations":"शिफारसी",
+    Wheat:"गहू",Rice:"तांदूळ",Chickpea:"हरभरा",Mustard:"मोहरी",Sugarcane:"ऊस",Potato:"बटाटा",Pearl_millet:"बाजरी",
+    "Acidic soil (low pH) favors Rice":"अम्लीय माती (कमी pH) तांदूळसाठी योग्य","Neutral pH suitable for Wheat":"सामान्य pH गहूसाठी योग्य",
+    "Very high Nitrogen favors Sugarcane":"अत्यंत जास्त नायट्रोजन ऊससाठी योग्य","High Phosphorus + low Nitrogen favors Chickpea":"उच्च फॉस्फरस + कमी नायट्रोजन हरभर्यासाठी योग्य",
+    "High Potassium favors Potato":"उच्च पोटॅशियम बटाट्यासाठी योग्य","Sandy soils suit drought-tolerant millets":"वाळवंटी सहनशील बाजरीसाठी योग्य माती"},
+  "gu-IN": {Location:"સ્થાન",Soil:"માટીનો પ્રકાર",N:"નાઇટ્રોજન (N)",P:"ફોસ્ફોરસ (P)",K:"પોટેશિયમ (K)",PH:"pH",Temp:"તાપમાન (°C)",Hum:"આર્દ્રતા (%)",Lang:"ભાષા",
+    "Start Voice Input":"🎙 વૉઇસ ઇનપુટ શરૂ કરો","Use My Location":"📍 મારો સ્થાન","Recommend":"સૂચવો","Recommendations":"સૂચનો",
+    Wheat:"ગંહૂ",Rice:"ચોખા",Chickpea:"ચણો",Mustard:"સરસો",Sugarcane:"ઉંધૂ",Potato:"આલૂ",Pearl_millet:"મોતી बाजરી",
+    "Acidic soil (low pH) favors Rice":"અમ્લિય માટી (કમ pH) ચોખા માટે યોગ્ય","Neutral pH suitable for Wheat":"ન્યુટ્રલ pH ઘઉં માટે યોગ્ય",
+    "Very high Nitrogen favors Sugarcane":"ખૂબ જ વધુ નાઇટ્રોજન ઉંધૂ માટે યોગ્ય","High Phosphorus + low Nitrogen favors Chickpea":"ઉચ્ચ ફોસ્ફોરસ + નીચા નાઇટ્રોજન ચણો માટે યોગ્ય",
+    "High Potassium favors Potato":"ઉચ્ચ પોટેશિયમ આલૂ માટે યોગ્ય","Sandy soils suit drought-tolerant millets":"રેતાળ માટી સુકો સહનશીલ बाजરી માટે યોગ્ય"},
+  "ta-IN": {Location:"இடம்",Soil:"மண் வகை",N:"நைட்ரஜன் (N)",P:"பாஸ்பரஸ் (P)",K:"பொட்டாசியம் (K)",PH:"pH",Temp:"வெப்பநிலை (°C)",Hum:" ஈரப்பதம் (%)",Lang:"மொழி",
+    "Start Voice Input":"🎙 குரல் உள்ளீட்டை தொடங்கு","Use My Location":"📍 என் இடம்","Recommend":"பரிந்துரை","Recommendations":"பரிந்துரைகள்",
+    Wheat:"கோதுமை",Rice:"அரிசி",Chickpea:"கண்டைசுண்டை",Mustard:"கடுகு",Sugarcane:"கரும்பு",Potato:"உருளைக்கிழங்கு",Pearl_millet:"முட்டை ஜோளம்",
+    "Acidic soil (low pH) favors Rice":" அமில மண் (குறைந்த pH) அரிசிக்கு உகந்தது","Neutral pH suitable for Wheat":"மெய்நிகர் pH கோதுமைக்கு உகந்தது",
+    "Very high Nitrogen favors Sugarcane":"மிக அதிக நைட்ரஜன் கரும்புக்கு உகந்தது","High Phosphorus + low Nitrogen favors Chickpea":"அதிக பாஸ்பரஸ் + குறைந்த நைட்ரஜன் கண்டைசுண்டைக்கு உகந்தது",
+    "High Potassium favors Potato":"அதிக பொட்டாசியம் உருளைக்கிழங்கு உகந்தது","Sandy soils suit drought-tolerant millets":"மண்மேல் நிலம் வறட்சியைக் கடக்கும் ஜோளுக்கு உகந்தது"},
+  "te-IN": {Location:"స్థానం",Soil:"మట్టివర్గం",N:"నైట్రోజన్ (N)",P:"ఫాస్ఫరస్ (P)",K:"పొటాషియం (K)",PH:"pH",Temp:"ఉష్ణోగ్రత (°C)",Hum:"తేమ (%)",Lang:"భాష",
+    "Start Voice Input":"🎙 వాయిస్ ఇన్‌పుట్ ప్రారంభించు","Use My Location":"📍 నా స్థానం","Recommend":"సిఫార్సు","Recommendations":"సిఫార్సులు",
+    Wheat:"గోధుమ",Rice:"బియ్యం",Chickpea:"చణా",Mustard:"సారసు",Sugarcane:"కేంద్రపు చొరబెల్లి",Potato:"బంగాళాదుంప",Pearl_millet:"సిల్లి జొన్న",
+    "Acidic soil (low pH) favors Rice":"ఆమ్లీభవమైన మట్టి (తక్కువ pH) బియ్యం కోసం అనుకూలం","Neutral pH suitable for Wheat":"సామాన్య pH గోధుమకు సరిపోతుంది",
+    "Very high Nitrogen favors Sugarcane":"అత్యధిక నైట్రోజన్ చెరుకు కోసం సరిపోతుంది","High Phosphorus + low Nitrogen favors Chickpea":"ఎక్కువ ఫాస్ఫరస్ + తక్కువ నైట్రోజన్ చణాకు సరిపోతుంది",
+    "High Potassium favors Potato":"అధిక పొటాషియం బంగాళాదుంపకు సరిపోతుంది","Sandy soils suit drought-tolerant millets":"మట్టివికిరణమును సహనించే జొన్నలకు చల్లని మట్టి సరిపోతుంది"},
+  "bn-IN": {Location:"স্থান",Soil:"মাটির ধরন",N:"নাইট্রোজেন (N)",P:"ফসফরাস (P)",K:"পটাশিয়াম (K)",PH:"pH",Temp:"তাপমাত্রা (°C)",Hum:"আর্দ্রতা (%)",Lang:"ভাষা",
+    "Start Voice Input":"🎙 ভয়েস ইনপুট শুরু করুন","Use My Location":"📍 আমার অবস্থান","Recommend":"প্রস্তাব করুন","Recommendations":"প্রস্তাবনা",
+    Wheat:"গম",Rice:"ধান",Chickpea:"ছোলা",Mustard:"সরিষা",Sugarcane:"আখ",Potato:"আলু",Pearl_millet:"মটকি",
+    "Acidic soil (low pH) favors Rice":"অম্লীয় মাটি (নিম্ন pH) ধানের জন্য উপযুক্ত","Neutral pH suitable for Wheat":"সাধারণ pH গমের জন্য উপযুক্ত",
+    "Very high Nitrogen favors Sugarcane":"খুব বেশি নাইট্রোজেন আখের জন্য উপযুক্ত","High Phosphorus + low Nitrogen favors Chickpea":"উচ্চ ফসফরাস + কম নাইট্রোজেন ছোলার জন্য উপযুক্ত",
+    "High Potassium favors Potato":"উচ্চ পটাশিয়াম আলুর জন্য উপযুক্ত","Sandy soils suit drought-tolerant millets":"বালুকাময় মাটি শুকনো সহনশীল শস্যের জন্য উপযুক্ত"},
+  "kn-IN": {Location:"ಸ್ಥಳ",Soil:"ಮಣ್ಣು ಪ್ರಕಾರ",N:"ನೈಟ್ರೋಜನ್ (N)",P:"ಫಾಸ್ಫರಸ್ (P)",K:"ಪೊಟಾಷಿಯಮ್ (K)",PH:"pH",Temp:"ತಾಪಮಾನ (°C)",Hum:"ಸಮೀಕ್ಷಣೆ (%)",Lang:"ಭಾಷೆ",
+    "Start Voice Input":"🎙 ವಾಯ್ಸ್ ಇನ್ಪುಟ್ ಪ್ರಾರಂಭಿಸಿ","Use My Location":"📍 ನನ್ನ ಸ್ಥಳ","Recommend":"ಶಿಫಾರಸು ಮಾಡಿ","Recommendations":"ಶಿಫಾರಸುಗಳು",
+    Wheat:"ಗೋಧಿ",Rice:"ಅಕ್ಕಿ",Chickpea:"ಕಬಳಿ","Mustard":"ಅರಿಶಿನ","Sugarcane":"ಎಲೆಕೈ","Potato":"ಆಲೂ",Pearl_millet:"ಸಜ್ಜೆ",
+    "Acidic soil (low pH) favors Rice":"ಅಮ್ಲೀಯ ಮಣ್ಣು (ಕಡಿಮೆ pH) ಅಕ್ಕಿಗೆ ಅನುಕೂಲ","Neutral pH suitable for Wheat":"ಸಾಮಾನ್ಯ pH ಗೋಧಿಗೆ ಅನುಕೂಲ",
+    "Very high Nitrogen favors Sugarcane":"ಅತ್ಯಧಿಕ ನೈಟ್ರೋಜನ್ ಎಲೆಕೈಗೆ ಅನುಕೂಲ","High Phosphorus + low Nitrogen favors Chickpea":"ಉಚ್ಚ ಫಾಸ್ಫರಸ್ + ಕಡಿಮೆ ನೈಟ್ರೋಜನ್ ಕಬಳಿಗೆ ಅನುಕೂಲ",
+    "High Potassium favors Potato":"ಉಚ್ಚ ಪೊಟಾಷಿಯಮ್ ಆಲೂಗೆ ಅನುಕೂಲ","Sandy soils suit drought-tolerant millets":"ಮಣ್ಣು ಬಲಿಷ್ಠವಾದ ಸಜ್ಜೆಗೆ ಅನುಕೂಲ"},
+  "ml-IN": {Location:"സ്ഥലം",Soil:"മണ്ണിന്റെ തരം",N:"നൈട്രജൻ (N)",P:"ഫോസ്ഫറസ് (P)",K:"പൊട്ടാസ്യം (K)",PH:"pH",Temp:"താപനില (°C)",Hum:"ഈർപ്പം (%)",Lang:"ഭാഷ",
+    "Start Voice Input":"🎙 വോയ്സ് ഇൻപുട്ട് തുടങ്ങുക","Use My Location":"📍 എന്റെ സ്ഥാനം","Recommend":"പരിശോധിക്കുക","Recommendations":"പരിശോധനകൾ",
+    Wheat:"ഗോദി",Rice:"അരി",Chickpea:"കടള",Mustard:"കടുക്",Sugarcane:"കടുക്",Potato:"ഉരുളക്കിഴങ്ങ്",Pearl_millet:"സജ്ജെ",
+    "Acidic soil (low pH) favors Rice":"അമ്ലമെന്ന മണ്ണ് (കുറഞ്ഞ pH) അരിക്ക് അനുയോജ്യം","Neutral pH suitable for Wheat":"സാധാരണ pH ഗോത്മിക്ക് അനുയോജ്യം",
+    "Very high Nitrogen favors Sugarcane":"മികച്ച നൈട്രജൻ എളുപ്പം ഗന്ധിക്ക് അനുയോജ്യം","High Phosphorus + low Nitrogen favors Chickpea":"ഉയർന്ന ഫോസ്ഫറസ് + കുറഞ്ഞ നൈട്രജൻ കടളയ്ക്ക് അനുയോജ്യം",
+    "High Potassium favors Potato":"ഉയർന്ന പൊട്ടാസ്യം ഉരുളക്കിഴങ്ങിന് അനുയോജ്യം","Sandy soils suit drought-tolerant millets":"മണൽ മണ്ണ് വറ്റാൻ ശേഷിയുള്ള സജ്ജയ്ക്ക് അനുയോജ്യം"},
+  "pa-IN": {Location:"ਸਥਾਨ",Soil:"ਮਿੱਟੀ ਦੀ ਕਿਸਮ",N:"ਨਾਈਟ੍ਰੋਜਨ (N)",P:"ਫਾਸਫੋਰਸ (P)",K:"ਪੋਟੈਸ਼ੀਅਮ (K)",PH:"pH",Temp:"ਤਾਪਮਾਨ (°C)",Hum:"ਨਮੀ (%)",Lang:"ਭਾਸ਼ਾ",
+    "Start Voice Input":"🎙 ਵੌਇਸ ਇਨਪੁਟ ਸ਼ੁਰੂ ਕਰੋ","Use My Location":"📍 ਮੇਰੀ ਸਥਿਤੀ","Recommend":"ਸਿਫਾਰਿਸ਼","Recommendations":"ਸਿਫਾਰਿਸ਼ਾਂ",
+    Wheat:"ਗੇਂਹੂ",Rice:"ਚੌਲ",Chickpea:"ਚਣਾ",Mustard:"ਸਰੋਂ",Sugarcane:"ਗੰਨਾ",Potato:"ਆਲੂ",Pearl_millet:"ਬਾਜਰਾ",
+    "Acidic soil (low pH) favors Rice":"ਅਮਲੀ ਮਿੱਟੀ (ਘੱਟ pH) ਚੌਲ ਲਈ ਉਚਿਤ","Neutral pH suitable for Wheat":"ਸਧਾਰਨ pH ਗੇਂਹੂ ਲਈ ਉਚਿਤ",
+    "Very high Nitrogen favors Sugarcane":"ਬਹੁਤ ਜ਼ਿਆਦਾ ਨਾਈਟ੍ਰੋਜਨ ਗੰਨੇ ਲਈ ਉਚਿਤ","High Phosphorus + low Nitrogen favors Chickpea":"ਉੱਚ ਫਾਸਫੋਰਸ + ਘੱਟ ਨਾਈਟ੍ਰੋਜਨ ਚਣੇ ਲਈ ਉਚਿਤ",
+    "High Potassium favors Potato":"ਉੱਚ ਪੋਟੈਸ਼ੀਅਮ ਆਲੂ ਲਈ ਉਚਿਤ","Sandy soils suit drought-tolerant millets":"ਰੇਤਲੀ ਮਿੱਟੀ ਸੁੱਕਾ ਸਹਿਣਸ਼ੀਲ ਬਾਜਰੇ ਲਈ ਉਚਿਤ"}
+};
+
+// --- Helper ---
+function t(key){
+  const lang=document.getElementById('language').value;
+  return TRANSLATIONS[lang][key] || key;
+}
+function updateLabels(){
+  document.getElementById('labelLocation').innerText=t("Location");
+  document.getElementById('labelSoil').innerText=t("Soil");
+  document.getElementById('labelN').innerText=t("N");
+  document.getElementById('labelP').innerText=t("P");
+  document.getElementById('labelK').innerText=t("K");
+  document.getElementById('labelPH').innerText=t("PH");
+  document.getElementById('labelTemp').innerText=t("Temp");
+  document.getElementById('labelHum').innerText=t("Hum");
+  document.getElementById('labelLang').innerText=t("Lang");
+  document.getElementById('micBtn').innerText=t("Start Voice Input");
+  document.getElementById('gpsBtn').innerText=t("Use My Location");
+  document.getElementById('recBtn').innerText=t("Recommend");
+  document.getElementById('resultsTitle').innerText=t("Recommendations");
+}
+document.getElementById('language').addEventListener('change',()=>{updateLabels(); updateResults();});
+updateLabels();
+document.getElementById('year').innerText=new Date().getFullYear();
+
+// --- Fields & Recommendations ---
+const fieldsOrder=['location','soil','n','p','k','ph','temperature','humidity'];
+function getInputs(){ const vals={}; fieldsOrder.forEach(id=>{vals[id]=document.getElementById(id).value;}); return vals; }
+function recommendCrops(){
+  const vals=getInputs(); const recs=[]; const n=Number(vals.n),p=Number(vals.p),k=Number(vals.k),ph=Number(vals.ph),soil=vals.soil||'';
+  if(ph && ph<6) recs.push({crop:'Rice',reason:'Acidic soil (low pH) favors Rice'});
+  if(ph && ph>=6 && ph<=7) recs.push({crop:'Wheat',reason:'Neutral pH suitable for Wheat'});
+  if(n && n>120) recs.push({crop:'Sugarcane',reason:'Very high Nitrogen favors Sugarcane'});
+  if(p>50 && n<50) recs.push({crop:'Chickpea',reason:'High Phosphorus + low Nitrogen favors Chickpea'});
+  if(k>40) recs.push({crop:'Potato',reason:'High Potassium favors Potato'});
+  if(soil.toLowerCase().includes('sandy')) recs.push({crop:'Pearl_millet',reason:'Sandy soils suit drought-tolerant millets'});
+  return recs;
+}
+function updateResults(){
+  const resultsPanel=document.getElementById('resultsPanel');
+  const resultsEl=document.getElementById('results');
+  const recs=recommendCrops();
+  resultsEl.innerHTML='';
+  if(recs.length===0){resultsPanel.style.display='none'; return;}
+  recs.forEach(r=>{
+    const div=document.createElement('div'); div.className='card';
+    div.innerHTML=`<h3>${t(r.crop)}</h3><p>${t(r.reason)}</p>`;
+    resultsEl.appendChild(div);
+  });
+  resultsPanel.style.display='block';
+}
+document.getElementById('recBtn').addEventListener('click',()=>{updateResults();});
+
+// --- GPS ---
+document.getElementById('gpsBtn').addEventListener('click',()=>{
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      document.getElementById('location').value=`Lat:${pos.coords.latitude.toFixed(2)}, Lon:${pos.coords.longitude.toFixed(2)}`;
+    },err=>{alert('Location access denied');});
+  }else{alert('Geolocation not supported');}
+});
+
+// --- Voice Input ---
+let recognitionActive=false; let recognition;
+if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+  recognition=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  recognition.continuous=false; recognition.interimResults=false;
+  recognition.onresult=(ev)=>{
+    const text=ev.results[0][0].transcript.trim();
+    const activeEl=document.activeElement;
+    let targetId=activeEl && fieldsOrder.includes(activeEl.id)?activeEl.id:fieldsOrder.find(id=>document.getElementById(id).value.trim()==='');
+    if(!targetId) {alert('All fields filled! Focus a field to overwrite.'); return;}
+    const numericFields=['n','p','k','ph','temperature','humidity'];
+    if(numericFields.includes(targetId)){
+      const num=parseFloat(text.replace(/point/gi,'.').replace(/,/g,''));
+      if(!isNaN(num)) document.getElementById(targetId).value=num;
+    }else document.getElementById(targetId).value=text;
+  }
+  recognition.onerror=(ev)=>{console.log('Voice error',ev);}
+  document.getElementById('micBtn').addEventListener('click',()=>{
+    if(!recognitionActive){recognition.lang=document.getElementById('language').value; recognition.start(); recognitionActive=true; document.getElementById('status').innerText='Listening...';}
+    else{recognition.stop(); recognitionActive=false; document.getElementById('status').innerText='';}
+  });
+}else{document.getElementById('micBtn').disabled=true;}
+</script>
+</body>
+</html>
